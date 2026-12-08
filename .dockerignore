@@ -1,0 +1,8 @@
+deepfer311/
+__pycache__/
+feedback/
+cache/
+data/
+reports/
+*.ipynb
+.git/

@@ -1,0 +1,3 @@
+Model,Accuracy %,Macro-F1,Weighted-F1,Params (M),Latency (ms/img)
+Custom CNN,51.059,0.419,0.488,1.242,63.018
+MobileNetV2,52.218,0.452,0.51,2.423,244.691

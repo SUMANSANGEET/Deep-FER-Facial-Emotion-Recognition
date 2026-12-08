@@ -1,0 +1,23 @@
+# Normalize text files
+* text=auto
+
+# Python and configuration files
+*.py text eol=lf
+*.json text eol=lf
+*.csv text eol=lf
+*.html text eol=lf
+*.md text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+*.txt text eol=lf
+
+# Jupyter notebooks
+*.ipynb text eol=lf
+
+# Binary files
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.h5 binary
+*.keras binary
+*.zip binary

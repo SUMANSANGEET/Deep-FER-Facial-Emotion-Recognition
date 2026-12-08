@@ -1,0 +1,35 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyd
+
+# Virtual environments
+venv/
+.venv/
+deepfer311/
+env/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# IDE
+.vscode/
+.idea/
+
+# Model checkpoints and large artifacts
+*.h5
+*.keras
+*.pkl
+*.joblib
+
+# Logs and temporary files
+*.log
+*.tmp
+
+# Secrets
+.env
+.streamlit/secrets.toml
+
+# Dataset
+data/raw/
+data/processed/
