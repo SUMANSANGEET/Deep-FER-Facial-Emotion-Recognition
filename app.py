@@ -28,6 +28,24 @@ import streamlit as st
 from PIL import Image, ImageDraw, ImageFont, ImageOps
 from plotly.subplots import make_subplots
 
+from huggingface_hub import hf_hub_download
+
+# ==========================================
+# HUGGING FACE MODEL CONFIGURATION
+# ==========================================
+
+MODEL_REPO = "sumansangeet789/deepfer-facial-emotion-model"
+
+MODEL_PATH = hf_hub_download(
+    repo_id=MODEL_REPO,
+    filename="deepfer_mobilenetv2.keras"
+)
+
+LABELS_PATH = hf_hub_download(
+    repo_id=MODEL_REPO,
+    filename="emotion_labels.json"
+)
+
 # streamlit-webrtc MUST be imported before TensorFlow is loaded (aiortc and TF native libraries crash when loaded in the other order).
 try:
     from streamlit_webrtc import WebRtcMode, webrtc_streamer
@@ -207,21 +225,60 @@ def load_results():
 R = load_results()
 EMOTIONS = (R or {}).get("emotions", DEFAULT_LABELS)
 
+from pathlib import Path
+from huggingface_hub import hf_hub_download
+
+# Hugging Face model repository
+MODEL_REPO = "sumansangeet789/deepfer-facial-emotion-model"
+
+# Create models directory beside app.py
+BASE_DIR = Path(__file__).resolve().parent
+MODEL_DIR = BASE_DIR / "models"
+MODEL_DIR.mkdir(parents=True, exist_ok=True)
+
+# Download model and labels from Hugging Face
+MODEL_PATH = hf_hub_download(
+    repo_id=MODEL_REPO,
+    filename="deepfer_mobilenetv2.keras",
+    local_dir=str(MODEL_DIR)
+)
+
+LABELS_PATH = hf_hub_download(
+    repo_id=MODEL_REPO,
+    filename="emotion_labels.json",
+    local_dir=str(MODEL_DIR)
+)
+
 
 # ───────────────────────────── MODEL + FACE DETECTION ─────────────────────────────
 @st.cache_resource(show_spinner="Loading DeepFER model…")
 def load_model_bundle():
     """Returns (model, labels, gradcam_parts, error). Never raises: the rest of the app works without the model."""
-    if not MODEL_PATH.exists():
-        return None, {i: e for i, e in enumerate(DEFAULT_LABELS)}, None, f"Model file not found: {MODEL_PATH}"
+
     try:
         from tensorflow import keras
+
+        if not MODEL_PATH.exists():
+            return (
+                None,
+                {i: e for i, e in enumerate(DEFAULT_LABELS)},
+                None,
+                f"Model file not found: {MODEL_PATH}"
+            )
+
         model = keras.models.load_model(str(MODEL_PATH), compile=False)
-        labels = DEFAULT_LABELS
+
         labels = {i: e for i, e in enumerate(DEFAULT_LABELS)}
+
         if LABELS_PATH.exists():
-            labels = {int(k): v for k, v in json.loads(LABELS_PATH.read_text()).items()}
-        pre = head = backbone = None                       # nested sub-models are needed for Grad-CAM
+            labels = {
+                int(k): v
+                for k, v in json.loads(LABELS_PATH.read_text()).items()
+            }
+
+        pre = head = backbone = None
+
+        # Nested sub-models required for Grad-CAM
         for layer in model.layers:
             if layer.name == "pre":
                 pre = layer
@@ -229,11 +286,24 @@ def load_model_bundle():
                 head = layer
             elif isinstance(layer, keras.Model) and layer.name.startswith("mobilenet"):
                 backbone = layer
+
         parts = (pre, backbone, head) if all((pre, backbone, head)) else None
-        model(np.zeros((1, IMG_SIZE, IMG_SIZE, 1), "float32"), training=False)       # warm-up
+
+        # Model warm-up
+        model(
+            np.zeros((1, IMG_SIZE, IMG_SIZE, 1), "float32"),
+            training=False
+        )
+
         return model, labels, parts, None
-    except Exception as e:                                  # noqa: BLE001
-        return None, {i: e for i, e in enumerate(DEFAULT_LABELS)}, None, f"Could not load model: {e}"
+
+    except Exception as e:
+        return (
+            None,
+            {i: e for i, e in enumerate(DEFAULT_LABELS)},
+            None,
+            f"Could not load model: {e}"
+        )
 
 
 @st.cache_resource(show_spinner=False)
