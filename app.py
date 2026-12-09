@@ -35,16 +35,18 @@ from huggingface_hub import hf_hub_download
 # ==========================================
 
 MODEL_REPO = "sumansangeet789/deepfer-facial-emotion-model"
-
-MODEL_PATH = hf_hub_download(
+from pathlib import path
+MODEL_PATH = Path(hf_hub_download(
     repo_id=MODEL_REPO,
-    filename="deepfer_mobilenetv2.keras"
-)
+    filename="deepfer_mobilenetv2.keras",
+    local_dir=str(MODEL_DIR)
+))
 
-LABELS_PATH = hf_hub_download(
+LABELS_PATH = Path(hf_hub_download(
     repo_id=MODEL_REPO,
-    filename="emotion_labels.json"
-)
+    filename="emotion_labels.json",
+    local_dir=str(MODEL_DIR)
+))
 
 # streamlit-webrtc MUST be imported before TensorFlow is loaded (aiortc and TF native libraries crash when loaded in the other order).
 try:
