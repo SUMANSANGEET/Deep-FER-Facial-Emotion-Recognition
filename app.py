@@ -35,7 +35,7 @@ from huggingface_hub import hf_hub_download
 # ==========================================
 
 MODEL_REPO = "sumansangeet789/deepfer-facial-emotion-model"
-from pathlib import path
+from pathlib import Path
 MODEL_PATH = Path(hf_hub_download(
     repo_id=MODEL_REPO,
     filename="deepfer_mobilenetv2.keras",
