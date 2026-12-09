@@ -30,24 +30,6 @@ from plotly.subplots import make_subplots
 
 from huggingface_hub import hf_hub_download
 
-# ==========================================
-# HUGGING FACE MODEL CONFIGURATION
-# ==========================================
-
-MODEL_REPO = "sumansangeet789/deepfer-facial-emotion-model"
-from pathlib import Path
-MODEL_PATH = Path(hf_hub_download(
-    repo_id=MODEL_REPO,
-    filename="deepfer_mobilenetv2.keras",
-    local_dir=str(MODEL_DIR)
-))
-
-LABELS_PATH = Path(hf_hub_download(
-    repo_id=MODEL_REPO,
-    filename="emotion_labels.json",
-    local_dir=str(MODEL_DIR)
-))
-
 # streamlit-webrtc MUST be imported before TensorFlow is loaded (aiortc and TF native libraries crash when loaded in the other order).
 try:
     from streamlit_webrtc import WebRtcMode, webrtc_streamer
@@ -227,29 +209,31 @@ def load_results():
 R = load_results()
 EMOTIONS = (R or {}).get("emotions", DEFAULT_LABELS)
 
-from pathlib import Path
-from huggingface_hub import hf_hub_download
-
-# Hugging Face model repository
+# ───────────────────────────── HUGGING FACE MODEL FILES ─────────────────────────────
 MODEL_REPO = "sumansangeet789/deepfer-facial-emotion-model"
-
-# Create models directory beside app.py
-BASE_DIR = Path(__file__).resolve().parent
-MODEL_DIR = BASE_DIR / "models"
+MODEL_DIR = APP_DIR / "models"
 MODEL_DIR.mkdir(parents=True, exist_ok=True)
 
-# Download model and labels from Hugging Face
-MODEL_PATH = hf_hub_download(
-    repo_id=MODEL_REPO,
-    filename="deepfer_mobilenetv2.keras",
-    local_dir=str(MODEL_DIR)
-)
+# Keep these as Path objects because load_model_bundle() uses .exists().
+# Download once, after MODEL_DIR has been created. If Hugging Face is temporarily
+# unavailable, the app can still start and show a useful model-not-found message.
+MODEL_PATH = MODEL_DIR / "deepfer_mobilenetv2.keras"
+LABELS_PATH = MODEL_DIR / "emotion_labels.json"
+HF_DOWNLOAD_ERR = None
 
-LABELS_PATH = hf_hub_download(
-    repo_id=MODEL_REPO,
-    filename="emotion_labels.json",
-    local_dir=str(MODEL_DIR)
-)
+try:
+    MODEL_PATH = Path(hf_hub_download(
+        repo_id=MODEL_REPO,
+        filename="deepfer_mobilenetv2.keras",
+        local_dir=str(MODEL_DIR),
+    ))
+    LABELS_PATH = Path(hf_hub_download(
+        repo_id=MODEL_REPO,
+        filename="emotion_labels.json",
+        local_dir=str(MODEL_DIR),
+    ))
+except Exception as exc:
+    HF_DOWNLOAD_ERR = str(exc)
 
 
 # ───────────────────────────── MODEL + FACE DETECTION ─────────────────────────────
@@ -265,7 +249,8 @@ def load_model_bundle():
                 None,
                 {i: e for i, e in enumerate(DEFAULT_LABELS)},
                 None,
-                f"Model file not found: {MODEL_PATH}"
+                f"Model file not found: {MODEL_PATH}. "
+                + (f"Hugging Face download error: {HF_DOWNLOAD_ERR}" if HF_DOWNLOAD_ERR else "")
             )
 
         model = keras.models.load_model(str(MODEL_PATH), compile=False)
