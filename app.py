@@ -28,6 +28,24 @@ import streamlit as st
 from PIL import Image, ImageDraw, ImageFont, ImageOps
 from plotly.subplots import make_subplots
 
+from huggingface_hub import hf_hub_download
+
+# ==========================================
+# HUGGING FACE MODEL CONFIGURATION
+# ==========================================
+
+MODEL_REPO = "sumansangeet789/deepfer-facial-emotion-model"
+
+MODEL_PATH = hf_hub_download(
+    repo_id=MODEL_REPO,
+    filename="deepfer_mobilenetv2.keras"
+)
+
+LABELS_PATH = hf_hub_download(
+    repo_id=MODEL_REPO,
+    filename="emotion_labels.json"
+)
+
 # streamlit-webrtc MUST be imported before TensorFlow is loaded (aiortc and TF native libraries crash when loaded in the other order).
 try:
     from streamlit_webrtc import WebRtcMode, webrtc_streamer
